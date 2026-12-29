@@ -1,0 +1,33 @@
+name: Build Hollow Knight Mod
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Fix SceneManager conflict
+      shell: pwsh
+      run: |
+        (Get-Content PlayableGrimm.cs) -replace '(?<!SceneManagement\.)SceneManager\.activeSceneChanged', 'UnityEngine.SceneManagement.SceneManager.activeSceneChanged' | Set-Content PlayableGrimm.cs
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+
+    - name: Build DLL
+      run: dotnet build PlayableGrimm.csproj --configuration Release
+
+    - name: Upload Mod DLL
+      uses: actions/upload-artifact@v4
+      with:
+        name: PlayableGrimm-Mod
+        path: bin/Release/net472/PlayableGrimm.dll
